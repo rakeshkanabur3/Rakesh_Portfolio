@@ -13,7 +13,7 @@ window.PROFILE = {
   links: {
     email: "rakeshkanabur0@gmail.com",
     linkedin: "https://www.linkedin.com/in/rakesh-kanabur-112b22261",
-    github: "",
+    github: "https://github.com/dashboard",
     resume: ""
   },
 
