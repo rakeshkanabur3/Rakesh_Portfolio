@@ -91,31 +91,51 @@
 
   function splitLetters(node) {
     if (!node || node.dataset.split) return;
+    // Touch phones and reduced-motion users get plain text: it wraps naturally
+    // and there is no cursor to react to.
+    if (reduceMotion || !hoverCapable) return;
     var text = node.textContent;
     if (!text || !text.trim()) return;
     node.dataset.split = "1";
+    var srText = [].slice.call(node.childNodes).map(function (c) {
+      return c.nodeType === 1 && c.tagName === "BR" ? " " : c.textContent;
+    }).join("");
 
     var visual = document.createElement("span");
     visual.className = "letters";
     visual.setAttribute("aria-hidden", "true");
-    text.split("").forEach(function (ch) {
-      var s = document.createElement("span");
-      s.className = "lt";
-      s.textContent = ch === " " ? "\u00A0" : ch;
-      visual.appendChild(s);
+
+    // Walk the original children so <br> line breaks survive, and keep
+    // real (breakable) spaces between words so headings can wrap.
+    [].slice.call(node.childNodes).forEach(function (child) {
+      if (child.nodeType === 1 && child.tagName === "BR") {
+        visual.appendChild(document.createElement("br"));
+        return;
+      }
+      (child.textContent || "").split(/(\s+)/).forEach(function (part) {
+        if (!part) return;
+        if (/^\s+$/.test(part)) { visual.appendChild(document.createTextNode(" ")); return; }
+        var word = document.createElement("span");
+        word.className = "word";
+        part.split("").forEach(function (ch) {
+          var s = document.createElement("span");
+          s.className = "lt";
+          s.textContent = ch;
+          word.appendChild(s);
+        });
+        visual.appendChild(word);
+      });
     });
 
     var sr = document.createElement("span");
     sr.className = "sr-only";
-    sr.textContent = text;
+    sr.textContent = srText;
 
     node.textContent = "";
     node.appendChild(visual);
     node.appendChild(sr);
 
-    if (reduceMotion || !hoverCapable) return;
-
-    var letters = [].slice.call(visual.children);
+    var letters = [].slice.call(visual.querySelectorAll(".lt"));
     node.addEventListener("mousemove", function (e) {
       var radius = 85;
       letters.forEach(function (lt) {
@@ -333,18 +353,27 @@
     });
   }
 
-  function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
+  var lastW = 0, lastH = 0;
+  function resize(force) {
+    var w = window.innerWidth, h = window.innerHeight;
+    // Mobile browsers fire "resize" whenever the address bar slides in or out.
+    // Ignore small height-only changes so the canvas isn't reset mid-scroll.
+    if (force !== true && w === lastW && Math.abs(h - lastH) < 160) return;
+    lastW = w; lastH = h;
+    DPR = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
+    W = w;
+    H = h;
     canvas.width = Math.floor(W * DPR);
     canvas.height = Math.floor(H * DPR);
     canvas.style.width = W + "px";
     canvas.style.height = H + "px";
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
-  resize();
+  resize(true);
   window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", function () {
+    setTimeout(function () { resize(true); }, 250);
+  });
 
   var mx = 0, my = 0, tmx = 0, tmy = 0;
   window.addEventListener("mousemove", function (e) {

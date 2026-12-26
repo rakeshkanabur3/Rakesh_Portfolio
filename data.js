@@ -1,4 +1,5 @@
 /* =============================================================
+
    YOUR CONTENT LIVES HERE.
    Edit the strings below and the whole site updates.
    Lines marked TODO are placeholders — replace with your real info.
@@ -13,7 +14,7 @@ window.PROFILE = {
   links: {
     email: "rakeshkanabur0@gmail.com",
     linkedin: "https://www.linkedin.com/in/rakesh-kanabur-112b22261",
-    github: "https://github.com/dashboard",
+    github: "https://github.com/rakeshkanabur3",
     resume: ""
   },
 
